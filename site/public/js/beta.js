@@ -1004,7 +1004,7 @@ function initMotion() {
     });
   }
 
-  // Hero: the glow drifts with the pointer; on scroll the copy lifts and the pack sinks.
+  // Hero: the glow drifts with the pointer; on scroll the copy and the box lift and fade.
   if (finePointer) {
     const fx = gsap.quickTo(".hero__field", "--fx", { duration: 2.4, ease: "power3" });
     const fy = gsap.quickTo(".hero__field", "--fy", { duration: 2.4, ease: "power3" });
@@ -1016,7 +1016,8 @@ function initMotion() {
   // Phones: one-shot animations instead of effects tied to every scroll frame.
   const scrub = (opts) => (touch ? { trigger: opts.trigger, start: "top 85%", once: true } : opts);
   if (!touch) gsap.to(".hero__copy", { yPercent: -12, opacity: 0.15, ease: "none", scrollTrigger: { trigger: ".hero", start: "20% top", end: "bottom top", scrub: true } });
-  if (!touch) gsap.to(".hero__stage", { yPercent: 14, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
+  // The box leaves with it. (Not .hero__stage: the intro is animating that one.)
+  if (!touch && $(".tbox")) gsap.to(".tbox", { yPercent: -12, opacity: 0.15, ease: "none", scrollTrigger: { trigger: ".hero", start: "20% top", end: "bottom top", scrub: true } });
 
   // Tapes drift and speed up with scroll.
   $$("[data-tape]").forEach((track) => {
@@ -1172,12 +1173,12 @@ function initTasterBox() {
       },
       0.24
     )
-    // the packs rise out of the box into a fan
+    // the packs rise out of the box into a fan, clear of its rim so every name shows
     .to(
       packEls,
       {
         xPercent: (i) => -50 + spread[i] * 174,
-        yPercent: (i) => -92 + spread[i] ** 2 * 27,
+        yPercent: (i) => -118 + spread[i] ** 2 * 14,
         rotate: (i) => spread[i] * 25,
         scale: 1,
         duration: 0.85,
