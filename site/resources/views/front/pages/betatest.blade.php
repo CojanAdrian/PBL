@@ -3,7 +3,7 @@
     home.blade.php. Same products, prices and order endpoint as the main page;
     texts in App\Shop\BetaTexts (order-form errors still come from Text blocks).
 
-    Order of the page: loader · hero (logo + live 3D pack) · tapes · how to order ·
+    Order of the page: loader · hero (logo + taster box that opens) · tapes ·
     THE LINEUP (where people order: meat switch, mood chips, one card per flavour) ·
     "click to order" band · flavour chapters (up close) · 3D inspector · Ed · band ·
     FAQ · footer. The lineup, chapters, inspector and cart are drawn by public/js/beta.js.
@@ -32,6 +32,8 @@
     $roll = fn ($text) => '<span class="roll" data-text="'.e($text).'"><span>'.e($text).'</span></span>';
     $currentLang = $langs->firstWhere('code', $locale);
     $tasterBox = $menu['boxes'][0] ?? null;
+    // Built here: Blade's json directive breaks on an expression with several commas.
+    $jsTexts = $b + ['_ingredients' => $ingredients, '_packs' => asset('img/packs'), '_packsV' => filemtime(public_path('img/packs/taster-box.webp')), '_three' => $v('js/beta3d.js'), '_brand' => asset('img/brand')];
 @endphp
 <!doctype html>
 <html lang="{{ $locale }}" class="no-js">
@@ -45,12 +47,20 @@
   <meta name="theme-color" content="#0b0706">
   <link rel="icon" type="image/png" href="{{ $brand('skull.png') }}">
   <link rel="apple-touch-icon" href="{{ asset('img/apple-touch-icon.png') }}">
-  <link rel="preload" href="{{ $brand('logo.webp') }}" as="image">
+  <link rel="preload" href="{{ $brand('wordmark.webp') }}" as="image">
   <link rel="preload" href="{{ asset('fonts/alfa-slab-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{{ asset('fonts/oswald-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
-  <link rel="modulepreload" href="{{ asset('vendor/three/three.module.min.js') }}">
   <link rel="stylesheet" href="{{ $v('css/beta.css') }}">
-  <script>document.documentElement.className = 'js';</script>
+  <script>
+    document.documentElement.className = 'js';
+    // If the page script can't run (old browser, blocked file), show the page anyway.
+    setTimeout(function () {
+      if (window.__bigeds) return;
+      document.documentElement.className = 'js is-in is-static';
+      var l = document.querySelector('[data-loader]');
+      if (l) l.remove();
+    }, 8000);
+  </script>
   <script type="importmap">{"imports": {"three": "{{ asset('vendor/three/three.module.min.js') }}"}}</script>
 </head>
 <body>
@@ -87,13 +97,21 @@
   <p class="betabar">{{ $b['beta_bar'] }} <a href="{{ route('front.index', ['locale' => $locale]) }}">{{ $b['beta_back'] }}</a></p>
 
   <header class="nav" data-nav>
-    <nav class="nav__links" aria-label="Main">
-      <a href="#shop">{{ $b['nav_shop'] }}</a>
-      <a href="#flavours">{{ $b['nav_flavours'] }}</a>
-      <a href="#ed">{{ $b['nav_story'] }}</a>
-      <a href="#faq">{{ $b['nav_faq'] }}</a>
-    </nav>
+    {{-- The logo sits dead centre: the two sides are equal columns whatever is in them. --}}
+    <div class="nav__side nav__side--l">
+      <button class="nav__menu" type="button" data-menu-open aria-expanded="false" aria-controls="menu">{{ $b['nav_menu'] }}</button>
+      <nav class="nav__links" aria-label="{{ $b['nav_menu'] }}">
+        <a href="#shop">{{ $b['nav_shop'] }}</a>
+        <a href="#flavours">{{ $b['nav_flavours'] }}</a>
+      </nav>
+    </div>
     <a class="nav__brand" href="#top" aria-label="Big Ed's Jerky"><img src="{{ $brand('wordmark.webp') }}" width="1060" height="353" alt=""></a>
+    <div class="nav__side nav__side--r">
+      <nav class="nav__links" aria-label="{{ $b['nav_menu'] }} 2">
+        <a href="#ed">{{ $b['nav_story'] }}</a>
+        <a href="#faq">{{ $b['nav_faq'] }}</a>
+      </nav>
+    </div>
     <div class="nav__end">
       @if ($langs->count() > 1)
         <details class="lang" data-lang>
@@ -119,7 +137,6 @@
           <span class="cart__sum" data-cart-sum>{{ $b['cart_empty'] }}</span>
         </span>
       </button>
-      <button class="nav__menu" type="button" data-menu-open aria-expanded="false" aria-controls="menu">{{ $b['nav_menu'] }}</button>
     </div>
   </header>
 
@@ -131,7 +148,7 @@
     <nav class="menu__links" aria-label="Mobile">
       <a href="#shop">{{ $b['nav_shop'] }}</a>
       <a href="#flavours">{{ $b['nav_flavours'] }}</a>
-      <a href="#how">{{ $b['nav_how'] }}</a>
+      
       <a href="#ed">{{ $b['nav_story'] }}</a>
       <a href="#faq">{{ $b['nav_faq'] }}</a>
     </nav>
@@ -166,10 +183,14 @@
           @if ($tasterBox)
             <button class="tbox" type="button" data-tbox aria-label="{{ $b['hero_box_aria'] }}">
               <span class="tbox__glow" aria-hidden="true"></span>
+              <span class="tbox__shadow" aria-hidden="true"></span>
+              {{-- Layers, back to front: far walls, packs, near walls, lid (see renderBoxParts in beta3d.js). --}}
+              <canvas class="tbox__hinge" width="906" height="584" aria-hidden="true" data-tbox-hinge data-src="{{ $v('img/packs/box-lid-open.webp') }}"></canvas>
+              <img class="tbox__far" src="{{ $v('img/packs/box-far.webp') }}" width="1200" height="1200" alt="">
               <span class="tbox__sparks" aria-hidden="true">@for ($s = 0; $s < 14; $s++)<i></i>@endfor</span>
               <span class="tbox__packs" aria-hidden="true" data-tbox-packs></span>
-              <img class="tbox__base" src="{{ asset('img/packs/box-base.webp') }}" width="1200" height="1200" alt="" fetchpriority="high">
-              <img class="tbox__lid" src="{{ asset('img/packs/box-lid.webp') }}" width="1200" height="1200" alt="">
+              <img class="tbox__near" src="{{ $v('img/packs/box-near.webp') }}" width="1200" height="1200" alt="" fetchpriority="high">
+              <img class="tbox__lid" src="{{ $v('img/packs/box-lid.webp') }}" width="1200" height="1200" alt="" fetchpriority="high">
               <span class="tbox__badge">
                 <b>{{ $b['hero_box_badge'] }}</b>
                 <small>{{ str_replace('{price}', $price($tasterBox['price']), $b['hero_box_sub']) }}</small>
@@ -186,20 +207,6 @@
       <div class="tape tape--a"><div class="tape__track" data-tape>{!! $tape() !!}{!! $tape() !!}{!! $tape() !!}{!! $tape() !!}</div></div>
       <div class="tape tape--b"><div class="tape__track" data-tape data-dir="-1">{!! $tape() !!}{!! $tape() !!}{!! $tape() !!}{!! $tape() !!}</div></div>
     </div>
-
-    {{-- HOW TO ORDER --}}
-    <section class="how" id="how" aria-labelledby="how-title">
-      <p class="label" id="how-title">{{ $b['how_kicker'] }}</p>
-      <ol class="how__list">
-        @foreach ([1, 2, 3] as $i)
-          <li class="how__row" data-how>
-            <span class="how__n" aria-hidden="true">0{{ $i }}</span>
-            <h2 class="how__word">{{ $b["how_{$i}"] }}</h2>
-            <p class="how__d">{{ $b["how_{$i}_d"] }}</p>
-          </li>
-        @endforeach
-      </ol>
-    </section>
 
     {{-- THE LINEUP: where people order --}}
     <section class="shop" id="shop" aria-labelledby="shop-title">
@@ -257,7 +264,7 @@
       </div>
       <div class="inspect__stage">
         <canvas class="inspect__canvas" data-inspect-canvas aria-hidden="true"></canvas>
-        <img class="inspect__fallback" data-inspect-fallback alt="" hidden>
+        <img class="inspect__fallback" data-inspect-fallback alt="" loading="lazy">
       </div>
     </section>
 
@@ -332,7 +339,7 @@
       <nav class="foot__nav" aria-label="Footer">
         <a href="#shop">{{ $b['nav_shop'] }}</a>
         <a href="#flavours">{{ $b['nav_flavours'] }}</a>
-        <a href="#how">{{ $b['nav_how'] }}</a>
+        
         <a href="#ed">{{ $b['nav_story'] }}</a>
         <a href="#faq">{{ $b['nav_faq'] }}</a>
         <a href="#top">{{ $b['footer_top'] }} ↑</a>
@@ -352,7 +359,7 @@
     <span class="bagbar__go">{{ $b['checkout'] }} {!! $arrow !!}</span>
   </button>
 
-  <dialog class="drawer" data-sheet aria-labelledby="sheet-title">
+  <dialog class="drawer" data-sheet data-lenis-prevent aria-labelledby="sheet-title">
     <div class="drawer__in">
       <header class="drawer__head">
         <h2 id="sheet-title">{{ $b['sheet_title'] }}</h2>
@@ -368,7 +375,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="application/json" id="menu-data">@json($menu)</script>
-  <script type="application/json" id="beta-texts">@json($b + ['_ingredients' => $ingredients, '_packs' => asset('img/packs'), '_brand' => asset('img/brand')])</script>
+  <script type="application/json" id="beta-texts">@json($jsTexts)</script>
   <script src="{{ asset('vendor/gsap.min.js') }}" defer></script>
   <script src="{{ asset('vendor/ScrollTrigger.min.js') }}" defer></script>
   <script src="{{ asset('vendor/lenis.min.js') }}" defer></script>
