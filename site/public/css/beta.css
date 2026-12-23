@@ -249,17 +249,6 @@ html:lang(ro) .w {
   z-index: 95;
   pointer-events: none;
   opacity: 0;
-  mix-blend-mode: overlay;
-  background-size: 1536px 256px;
-}
-.film.is-on {
-  opacity: 0.16;
-  animation: film 0.48s steps(6) infinite;
-}
-@keyframes film {
-  to {
-    background-position: -1536px 0;
-  }
 }
 .vignette {
   position: fixed;
@@ -745,7 +734,6 @@ html:lang(ro) .w {
     margin-top: -8px;
     padding: 22px 10px 11px;
     clip-path: polygon(30% 0, 70% 0, 100% 16%, 100% 100%, 0 100%, 0 16%);
-    filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.5));
     text-align: center;
   }
   .cart__hole {
@@ -892,14 +880,13 @@ html:lang(ro) .w {
 .hero__field i {
   position: absolute;
   border-radius: 50%;
-  filter: blur(90px);
 }
 .hero__field i:nth-child(1) {
-  left: 28%;
-  top: 0;
-  width: 70%;
-  height: 80%;
-  background: radial-gradient(closest-side, #d8620c, #8a240a 55%, transparent);
+  left: 21%;
+  top: -8%;
+  width: 84%;
+  height: 96%;
+  background: radial-gradient(closest-side, #b84e0c, #ab440b 20%, rgba(138, 40, 10, 0.86) 45%, rgba(110, 28, 8, 0.45) 68%, rgba(90, 20, 6, 0.14) 86%, transparent);
   opacity: 0.85;
 }
 .hero__field i:nth-child(2) {
@@ -946,11 +933,9 @@ html:lang(ro) .w {
 }
 .hero__skull {
   width: min(12vw, 170px, 18svh);
-  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.5));
 }
 .hero__wordmark {
   width: min(100%, 540px, 68svh);
-  filter: drop-shadow(0 24px 40px rgba(0, 0, 0, 0.55));
 }
 .hero__text {
   display: grid;
@@ -1537,7 +1522,6 @@ html:lang(ru) .chap__word {
   position: absolute;
   width: min(28vw, 310px, 44svh);
   height: auto;
-  filter: drop-shadow(0 40px 45px rgba(0, 0, 0, 0.45)) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.3));
 }
 .chap__pack.pack-svg {
   aspect-ratio: 4 / 5;
@@ -1553,17 +1537,17 @@ html:lang(ru) .chap__word {
   width: min(24vw, 270px, 38svh);
 }
 .chap__packs--box .chap__pack--a {
-  left: 50%;
-  top: 42%;
-  width: min(36vw, 420px, 60svh);
-  translate: -50% -50%;
+  /* Centred by numbers, not by translate: gsap would freeze that before the picture loads. */
+  --w: min(36vw, 420px, 60svh);
+  left: calc(50% - var(--w) / 2);
+  top: calc(42% - var(--w) * 0.625);
+  width: var(--w);
 }
 .chap__mini {
   position: absolute;
   left: calc(6% + var(--k) * 15%);
   bottom: 0;
   width: min(11vw, 110px);
-  filter: drop-shadow(0 20px 24px rgba(0, 0, 0, 0.5));
 }
 .chap__mini img,
 .chap__mini .pack-svg {
@@ -1721,7 +1705,7 @@ html:lang(ru) .chap__name {
     width: min(42vw, 27svh);
   }
   .chap__packs--box .chap__pack--a {
-    width: min(70vw, 46svh);
+    --w: min(70vw, 40svh);
   }
   .chap__mini {
     width: 14vw;
@@ -2014,7 +1998,6 @@ html:lang(ru) .facts__title {
 .foot__field i {
   position: absolute;
   border-radius: 50%;
-  filter: blur(90px);
 }
 .foot__field i:nth-child(1) {
   left: 5%;
@@ -2029,7 +2012,7 @@ html:lang(ru) .facts__title {
   width: 40%;
   height: 60%;
   background: radial-gradient(closest-side, #ff8a2a, transparent);
-  opacity: 0.45;
+  opacity: 0.25;
 }
 .foot__top {
   display: grid;
@@ -2090,7 +2073,6 @@ html:lang(ru) .facts__title {
 }
 .foot__word {
   width: min(92vw, 1300px);
-  filter: drop-shadow(0 30px 50px rgba(0, 0, 0, 0.45));
 }
 .foot__legal {
   padding-top: 16px;
@@ -2611,20 +2593,10 @@ html:lang(ro) .display {
 .is-touch .hero__field {
   transform: none;
 }
-.is-touch .hero__field i,
-.is-touch .foot__field i {
-  filter: none;
-}
-.is-touch .film {
+.film {
   opacity: 0.05;
-  mix-blend-mode: normal;
-  animation: none;
   background-size: 180px 180px;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-}
-.is-touch .chap__pack,
-.is-touch .chap__mini {
-  filter: drop-shadow(0 18px 18px rgba(0, 0, 0, 0.45));
 }
 
 /* ---------- The taster box in the hero ----------
@@ -3102,7 +3074,7 @@ html:lang(ro) .display {
 }
 /* The box is open: the cart tag steps back so it never covers a pack. */
 @media (min-width: 1240px) {
-  body:has(.tbox.is-open) .cart:not(:hover, :focus-visible, .is-bump) {
+  .nav.is-box-open .cart:not(:hover, :focus-visible, .is-bump) {
     scale: 0.62;
   }
 }
@@ -3139,4 +3111,35 @@ html:lang(ro) .display {
   .is-touch.is-in .tbox__badge {
     animation: none;
   }
+}
+
+/* ---------- Smooth scrolling ----------
+   Nothing on this page uses a live blur, shadow filter or blend mode on something that
+   moves: the browser redraws those on every frame. Glows are gradients, shadows are
+   small ready-blurred pictures, and what is off screen does not animate. */
+.hero__field {
+  will-change: transform;
+}
+.chap__pack > *,
+.chap__mini > * {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.chap__pack::before,
+.chap__mini::before {
+  content: "";
+  position: absolute;
+  /* The picture has a 25% margin for the blur; it hangs a little lower than the pack. */
+  inset: -14% -25% -26%;
+  background: url("../img/packs/shadow-pack.webp") center / 100% 100% no-repeat;
+  opacity: 0.5;
+}
+.chap__packs--box .chap__pack::before {
+  background-image: url("../img/packs/shadow-box.webp");
+}
+.hero.is-away *,
+.hero.is-away *::before {
+  animation-play-state: paused !important;
 }
