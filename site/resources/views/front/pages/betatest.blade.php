@@ -103,15 +103,11 @@
       <nav class="nav__links" aria-label="{{ $b['nav_menu'] }}">
         <a href="#shop">{{ $b['nav_shop'] }}</a>
         <a href="#flavours">{{ $b['nav_flavours'] }}</a>
-      </nav>
-    </div>
-    <a class="nav__brand" href="#top" aria-label="Big Ed's Jerky"><img src="{{ $brand('wordmark.webp') }}" width="1060" height="353" alt=""></a>
-    <div class="nav__side nav__side--r">
-      <nav class="nav__links" aria-label="{{ $b['nav_menu'] }} 2">
         <a href="#ed">{{ $b['nav_story'] }}</a>
         <a href="#faq">{{ $b['nav_faq'] }}</a>
       </nav>
     </div>
+    <a class="nav__brand" href="#top" aria-label="Big Ed's Jerky"><img src="{{ $brand('wordmark.webp') }}" width="1060" height="353" alt=""></a>
     <div class="nav__end">
       @if ($langs->count() > 1)
         <details class="lang" data-lang>

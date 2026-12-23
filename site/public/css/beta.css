@@ -504,9 +504,6 @@ html:lang(ro) .w {
 .nav__side--l {
   grid-column: 1;
 }
-.nav__side--r {
-  grid-column: 3;
-}
 .nav__links {
   display: none;
   gap: 34px;
@@ -678,14 +675,7 @@ html:lang(ro) .w {
   background: var(--blood);
 }
 @media (min-width: 1240px) {
-  .nav__side--l {
-    justify-content: flex-end;
-    padding-right: 40px;
-  }
-  .nav__side--r {
-    padding-left: 40px;
-  }
-  /* Language and cart hang on the far right, outside the centred menu. */
+  /* Menu on the left, logo in the centre, language and cart on the far right. */
   .nav__end {
     position: absolute;
     right: 24px;
