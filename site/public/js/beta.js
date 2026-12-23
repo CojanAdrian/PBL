@@ -756,7 +756,10 @@ window.matchMedia("(min-width: 1240px)").addEventListener("change", (e) => {
   if (e.matches && menu.classList.contains("is-open")) setMenu(false);
 });
 const nav = $("[data-nav]");
-const solidNav = () => nav.classList.toggle("is-solid", window.scrollY > 34);
+const solidNav = () => {
+  nav.classList.toggle("is-solid", window.scrollY > 34);
+  nav.classList.toggle("has-logo", window.scrollY > 150); // phones: the hero logo has left the screen
+};
 window.addEventListener("scroll", solidNav, { passive: true });
 solidNav(); // a reload half way down the page
 
@@ -915,7 +918,7 @@ function runLoader() {
     Promise.all([document.fonts?.ready, new Promise((r) => (document.readyState === "complete" ? r() : addEventListener("load", r, { once: true })))]).then(() => (real = 1));
     setTimeout(() => (real = 1), 3000);
     (function step(now) {
-      const time = clamp((now - t0) / 1500);
+      const time = clamp((now - t0) / (touch ? 1000 : 1500));
       const p = Math.min(time, real ? 1 : 0.9);
       n.textContent = String(Math.round(p * 100));
       skullFill.style.clipPath = `inset(${(1 - p) * 100}% 0 0 0)`;
@@ -1089,13 +1092,34 @@ function intro() {
     root.classList.add("is-in");
     return;
   }
+  // The button's own hover transition would lag behind the tween and snap at the end.
+  gsap.set(".hero__text > *", { transition: "none" });
+  if (touch) {
+    // Phones: the fire lights, the logo lands, the box drops in, squashes and bursts open.
+    // Transform and opacity only.
+    const tl = gsap
+      .timeline({ defaults: { ease: "expo.out" } })
+      .from(".hero__field", { opacity: 0, duration: 1.2, ease: "power2.out", clearProps: "opacity" }, 0)
+      .from("[data-hero-skull]", { yPercent: -40, opacity: 0, duration: 0.8 }, 0.05)
+      .from("[data-hero-wordmark]", { scale: 1.6, opacity: 0, duration: 0.8 }, 0.1)
+      .from(".hero__text > *", { y: 26, opacity: 0, duration: 0.8, stagger: 0.08, clearProps: "transform,opacity,transition" }, 0.55)
+      .from(".nav", { opacity: 0, duration: 0.6, clearProps: "opacity" }, 0.4);
+    if (tboxEl)
+      tl.from(tboxEl, { y: () => -tboxEl.getBoundingClientRect().bottom, duration: 0.5, ease: "power2.in" }, 0.45)
+        .set(tboxEl, { transformOrigin: "50% 88%" }, 0)
+        .to(tboxEl, { scaleY: 0.92, scaleX: 1.04, duration: 0.09, ease: "power2.out" }, 0.95)
+        .to(tboxEl, { scaleY: 1, scaleX: 1, duration: 0.6, ease: "elastic.out(1, 0.45)" }, 1.04)
+        .add(() => !finePointer && tboxOpen?.(), 1.35);
+    root.classList.add("is-in");
+    return;
+  }
   gsap
     .timeline({ defaults: { ease: "expo.out" } })
     .from(".hero__field i", { scale: 0.4, opacity: 0, duration: 2.4, stagger: 0.15 }, 0)
     .from("[data-hero-skull]", { yPercent: -40, scale: 1.3, opacity: 0, filter: "blur(16px)", duration: 1.7 }, 0.1)
     .from("[data-hero-wordmark]", { yPercent: 30, opacity: 0, filter: "blur(14px)", duration: 1.7 }, 0.25)
     .from(".hero__stage", { yPercent: 16, opacity: 0, duration: 1.9 }, 0.4)
-    .from(".hero__text > *", { y: 26, opacity: 0, duration: 1.1, stagger: 0.09, clearProps: "transform,opacity" }, 0.75)
+    .from(".hero__text > *", { y: 26, opacity: 0, duration: 1.1, stagger: 0.09, clearProps: "transform,opacity,transition" }, 0.75)
     .from(".nav", { y: -24, opacity: 0, duration: 1.1, clearProps: "transform,opacity" }, 0.6);
   root.classList.add("is-in");
   setTimeout(() => kick(40), 1500);
@@ -1222,17 +1246,8 @@ function initTasterBox() {
       setTimeout(nudge, 6500);
     };
     setTimeout(nudge, 3400);
-  } else {
-    // Phones: it opens by itself once it is on screen after the intro.
-    new IntersectionObserver(
-      ([e], io) => {
-        if (!e.isIntersecting) return;
-        io.disconnect();
-        setTimeout(open, 1300);
-      },
-      { threshold: 0.5 }
-    ).observe(tboxEl);
   }
+  // Without a mouse the intro opens it, once the loader is gone and the box has landed.
 }
 if (tboxEl && box)
   tboxEl.addEventListener("click", () => {
