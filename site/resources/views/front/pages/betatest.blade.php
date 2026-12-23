@@ -161,6 +161,7 @@
     {{-- HERO --}}
     <section class="hero" id="top" aria-labelledby="hero-title">
       <div class="hero__field" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="hero__embers" aria-hidden="true">@for ($s = 0; $s < 12; $s++)<i></i>@endfor</div>
       <div class="hero__grid">
         <div class="hero__copy">
           <h1 class="hero__logo" id="hero-title">

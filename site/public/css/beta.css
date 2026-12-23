@@ -678,7 +678,7 @@ html:lang(ro) .w {
   /* Menu on the left, logo in the centre, language and cart on the far right. */
   .nav__end {
     position: absolute;
-    right: 24px;
+    right: var(--gut); /* the same margin as the menu on the left */
     top: 0;
     bottom: 0;
     padding-right: 126px;
@@ -2907,5 +2907,236 @@ html:lang(ro) .display {
   }
   .bagbar__sum strong {
     font-size: 0.88rem;
+  }
+}
+
+/* ---------- Optical centring ----------
+   The (R) at the end of the logo is part of the picture, so its lettering sits 1.6% left
+   of the picture's middle. Shift it back: the words are what must be centred. */
+.nav__brand img,
+.hero__wordmark {
+  translate: 1.6% 0;
+}
+/* The first screen is exactly one screen, together with the strip above it. */
+.hero {
+  min-height: calc(100svh - 34px);
+}
+.hero__embers {
+  display: none;
+}
+@media (min-width: 900px), (min-width: 600px) and (orientation: landscape) {
+  /* The closed box fills only the lower part of its square: lift it level with the logo. */
+  .tbox {
+    translate: 0 -2.5%;
+    width: min(94%, 72svh, 720px); /* the open fan stays clear of the cart tag */
+  }
+}
+@media (min-width: 1500px) and (min-height: 700px) {
+  .hero__grid {
+    width: min(1480px, 100% - 2 * var(--gut));
+  }
+  .hero__wordmark {
+    width: min(100%, 620px, 68svh);
+  }
+}
+
+/* ---------- The first screen on phones: a poster ----------
+   Logo, the box bursting open, the order button: all in one screen, whatever its height.
+   The box takes the room that is left (container units). */
+@media (max-width: 899px) and (orientation: portrait), (max-width: 599px) {
+  .hero__grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(250px, 1fr) auto auto auto;
+    align-items: center;
+    justify-items: center;
+    padding: 72px 0 calc(18px + env(safe-area-inset-bottom));
+    text-align: center;
+  }
+  .hero__copy,
+  .hero__text {
+    display: contents;
+  }
+  .js:not(.is-in) .hero__text > * {
+    opacity: 0;
+  }
+  .hero__logo {
+    order: 1;
+    width: 100%;
+  }
+  .hero__wordmark {
+    width: min(94%, 520px, 46svh);
+  }
+  .hero__text .label {
+    display: none;
+  }
+  .hero__stage {
+    order: 2;
+    container-type: size;
+    align-self: stretch;
+    justify-self: stretch;
+    height: auto;
+    margin: 0 calc(var(--gut) * -1);
+  }
+  /* The picture ends at 84% of its square; the price tag (62px) hangs below that. */
+  .tbox {
+    --t: min(96cqw, (100cqh - 66px) / 0.84, 680px);
+    width: var(--t);
+    margin-bottom: calc(66px - 0.16 * var(--t));
+  }
+  .tbox__badge {
+    max-width: none;
+    padding: 9px 20px;
+    white-space: nowrap;
+  }
+  .tbox__badge b {
+    font-size: clamp(0.88rem, 4.2vw, 1.15rem);
+  }
+  .hero__line {
+    order: 3;
+    margin: 6px 0 14px;
+    font-size: 1.05rem;
+    text-wrap: balance;
+  }
+  .hero__text .btn {
+    order: 4;
+    justify-content: space-between;
+    width: min(100%, 420px);
+  }
+  .hero__note {
+    order: 5;
+    margin-top: 12px;
+    font-size: 0.82rem;
+  }
+  /* The big logo is right below the bar: the small one takes over once it has gone. */
+  .nav__brand {
+    transition: opacity 0.3s, visibility 0.3s;
+  }
+  .nav:not(.has-logo) .nav__brand {
+    opacity: 0;
+    visibility: hidden;
+  }
+  /* One fire, behind the box. */
+  .hero__field i:nth-child(1) {
+    left: -30%;
+    top: 14%;
+    width: 160%;
+    height: 72%;
+    background: radial-gradient(closest-side, #f07a18, #b8400c 38%, #5a1406 68%, transparent);
+  }
+  .hero__field i:nth-child(2) {
+    left: -20%;
+    top: 62%;
+    width: 140%;
+  }
+  .hero__field i:nth-child(3) {
+    display: none;
+  }
+  .hero::after {
+    height: 46%;
+    background: linear-gradient(transparent, rgba(11, 7, 6, 0.25) 25%, rgba(11, 7, 6, 0.75) 55%, var(--night) 85%);
+  }
+  /* Embers drift up from the fire. Transform and opacity only. */
+  .hero__embers {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .hero__embers i {
+    position: absolute;
+    bottom: 12%;
+    left: calc(var(--x) * 1%);
+    width: var(--s, 4px);
+    height: var(--s, 4px);
+    border-radius: 50%;
+    background: #ffb458;
+    box-shadow: 0 0 8px 1px rgba(255, 130, 30, 0.8);
+    opacity: 0;
+    animation: ember 6s linear var(--d) infinite;
+  }
+  .hero__embers i:nth-child(1) { --x: 6; --d: 0.4s; }
+  .hero__embers i:nth-child(2) { --x: 14; --d: 3.1s; --s: 3px; }
+  .hero__embers i:nth-child(3) { --x: 23; --d: 1.7s; --s: 5px; }
+  .hero__embers i:nth-child(4) { --x: 31; --d: 4.6s; --s: 3px; }
+  .hero__embers i:nth-child(5) { --x: 40; --d: 2.4s; }
+  .hero__embers i:nth-child(6) { --x: 52; --d: 5.3s; --s: 3px; }
+  .hero__embers i:nth-child(7) { --x: 60; --d: 0.9s; }
+  .hero__embers i:nth-child(8) { --x: 68; --d: 3.8s; --s: 5px; }
+  .hero__embers i:nth-child(9) { --x: 76; --d: 2s; --s: 3px; }
+  .hero__embers i:nth-child(10) { --x: 84; --d: 4.9s; }
+  .hero__embers i:nth-child(11) { --x: 91; --d: 1.2s; --s: 3px; }
+  .hero__embers i:nth-child(12) { --x: 96; --d: 3.4s; }
+}
+/* Short screens (small phones, or a browser with tall bars): keep the button in view. */
+@media (max-width: 599px) and (max-height: 700px) {
+  .hero__line {
+    display: none;
+  }
+  .hero__text .btn {
+    margin-top: 10px;
+  }
+}
+/* Phones held sideways: logo and button beside the box, nothing below the fold. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hero__grid {
+    padding: 74px 0 14px;
+  }
+  .hero__skull,
+  .hero__line {
+    display: none;
+  }
+  .hero__text {
+    margin-top: 12px;
+  }
+  .hero__text .btn {
+    margin-top: 12px;
+  }
+  .hero__stage {
+    height: auto;
+  }
+  .tbox {
+    width: min(100%, 64svh);
+    translate: none;
+  }
+}
+/* The box is open: the cart tag steps back so it never covers a pack. */
+@media (min-width: 1240px) {
+  body:has(.tbox.is-open) .cart:not(:hover, :focus-visible, .is-bump) {
+    scale: 0.62;
+  }
+}
+@keyframes ember {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  60% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate(22px, -62svh) scale(0.4);
+    opacity: 0;
+  }
+}
+/* The price tag is stamped on once the box has landed (see intro in beta.js). */
+.is-touch.is-in .tbox__badge {
+  animation: stamp 0.45s var(--ease) 1.95s backwards;
+}
+@keyframes stamp {
+  from {
+    scale: 2;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero__embers {
+    display: none;
+  }
+  .is-touch.is-in .tbox__badge {
+    animation: none;
   }
 }
