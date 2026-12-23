@@ -24,7 +24,6 @@ class BetaTexts
         'loading' => ['en' => 'Firing up the kitchen', 'ro' => 'Se aprinde bucătăria', 'ru' => 'Разжигаем кухню'],
         'nav_shop' => ['en' => 'Order', 'ro' => 'Comandă', 'ru' => 'Заказать'],
         'nav_flavours' => ['en' => 'Flavours', 'ro' => 'Arome', 'ru' => 'Вкусы'],
-        'nav_how' => ['en' => 'How it works', 'ro' => 'Cum funcționează', 'ru' => 'Как это работает'],
         'nav_story' => ['en' => 'Who’s Ed', 'ro' => 'Cine e Ed', 'ru' => 'Кто такой Эд'],
         'nav_faq' => ['en' => 'Questions', 'ro' => 'Întrebări', 'ru' => 'Вопросы'],
         'nav_menu' => ['en' => 'Menu', 'ro' => 'Meniu', 'ru' => 'Меню'],
@@ -51,15 +50,6 @@ class BetaTexts
         'tape_2' => ['en' => 'Small batch', 'ro' => 'Lot mic', 'ru' => 'Малая партия'],
         'tape_3' => ['en' => 'Pay at the door', 'ro' => 'Plătești la ușă', 'ru' => 'Оплата при получении'],
         'tape_4' => ['en' => 'No shortcuts', 'ro' => 'Fără scurtături', 'ru' => 'Без компромиссов'],
-
-        // ---- How to order ----
-        'how_kicker' => ['en' => 'Ordering takes a minute', 'ro' => 'Comanda durează un minut', 'ru' => 'Заказ за минуту'],
-        'how_1' => ['en' => 'Pick', 'ro' => 'Alegi', 'ru' => 'Выбери'],
-        'how_1_d' => ['en' => 'Choose beef or chicken and tap Add on the flavours you want.', 'ro' => 'Alegi vită sau pui și apeși Adaugă la aromele dorite.', 'ru' => 'Выбери говядину или курицу и нажми «Добавить» у нужных вкусов.'],
-        'how_2' => ['en' => 'Send', 'ro' => 'Trimiți', 'ru' => 'Отправь'],
-        'how_2_d' => ['en' => 'Open the cart, leave your name and phone. No account, no card.', 'ro' => 'Deschizi coșul, lași numele și telefonul. Fără cont, fără card.', 'ru' => 'Открой корзину, оставь имя и телефон. Без регистрации и карты.'],
-        'how_3' => ['en' => 'Eat', 'ro' => 'Mănânci', 'ru' => 'Ешь'],
-        'how_3_d' => ['en' => 'Ed calls to set the day, brings it to you, and you pay at the door.', 'ro' => 'Ed te sună pentru zi, ți-l aduce, iar plătești la ușă.', 'ru' => 'Эд позвонит, договорится о дне, привезёт, и ты заплатишь при получении.'],
 
         // ---- Shop (the lineup) ----
         'shop_kicker' => ['en' => 'Order here', 'ro' => 'Comandă aici', 'ru' => 'Заказ здесь'],

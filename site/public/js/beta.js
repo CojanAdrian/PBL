@@ -1,5 +1,5 @@
 // The redesigned page (/betatest).
-// Loader → hero (logo + live 3D pack) → tapes → how to order → THE LINEUP (order
+// Loader → hero (logo + taster box that opens) → tapes → THE LINEUP (order
 // here: one meat switch, mood chips, a card per flavour) → band → flavour chapters
 // (the page colour blends from one flavour to the next) → 3D inspector → Ed → band
 // → FAQ. The cart is a meat tag hanging from the bar (bottom bar on phones).
@@ -12,7 +12,9 @@ const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 // Phones and tablets: native scrolling, fewer scroll-linked effects, cheaper 3D.
 const touch = window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(max-width: 899px)").matches;
-if (touch) document.documentElement.classList.add("is-touch");
+const root = document.documentElement;
+window.__bigeds = true;
+if (touch) root.classList.add("is-touch");
 const cfg = JSON.parse($("#menu-data").textContent);
 const B = JSON.parse($("#beta-texts").textContent);
 prepareMenu(cfg);
@@ -62,9 +64,10 @@ const MOOD_COLOURS = {
   taster: { bg: "#120c09", ink: "#f6e6cc", accent: "#e97f0e" },
 };
 const moodOf = (p) => (p.box ? MOOD_COLOURS.taster : MOOD_COLOURS[slugOf(p.id)] || { bg: "#1a0f0c", ink: "#f6e6cc", accent: "#e97f0e" });
-const packSrc = (p) => `${B._packs}/${p.id}.webp`;
-const packImg = (p, cls = "", eager = false) =>
-  `<img class="${cls}" src="${packSrc(p)}" alt="${esc(b("pack_alt", { name: fullName(p) }))}" width="1200" height="1500" ${eager ? "" : 'loading="lazy"'} decoding="async" data-pack-img="${esc(p.id)}">`;
+const packSrc = (p, size = "") => `${B._packs}/${p.id}${size}.webp?v=${B._packsV}`;
+// Two sizes: phones and small spots load the 600 px one.
+const packImg = (p, cls = "", eager = false, sizes = "300px") =>
+  `<img class="${cls}" src="${packSrc(p, "-600")}" srcset="${esc(packSrc(p, "-600"))} 600w, ${esc(packSrc(p))} 1200w" sizes="${sizes}" alt="${esc(b("pack_alt", { name: fullName(p) }))}" width="1200" height="1500" ${eager ? "" : 'loading="lazy"'} decoding="async" data-pack-img="${esc(p.id)}">`;
 // A missing packshot falls back to the flat drawing.
 document.addEventListener(
   "error",
@@ -139,7 +142,6 @@ function renderSwitch() {
   switchEl.style.setProperty("--k", String(Math.max(0, meats.findIndex((m) => m.id === state.meat))));
 }
 function renderLineup() {
-  const meatIndex = Math.max(0, meats.findIndex((m) => m.id === state.meat));
   lineupEl.innerHTML =
     groups
       .map((g, i) => {
@@ -151,6 +153,7 @@ function renderLineup() {
         return `<article class="card" data-card="${i}" data-slug="${slug}" style="--i:${i};--band:${esc(p.band)}" aria-labelledby="card-${i}">
             <div class="card__stage" data-tilt>
               <div class="card__spot" aria-hidden="true"></div>
+              <div class="card__shadow" aria-hidden="true"></div>
               <div class="card__tilt"><div class="card__flip">${faces}</div></div>
             </div>
             <div class="card__body">
@@ -172,6 +175,7 @@ function renderLineup() {
       ? `<article class="card card--box" data-card="box" data-slug="taster" style="--i:${groups.length}" aria-labelledby="card-box">
           <div class="card__stage" data-tilt>
             <div class="card__spot" aria-hidden="true"></div>
+              <div class="card__shadow" aria-hidden="true"></div>
             <div class="card__tilt"><div class="card__flip"><div class="card__face">${packImg(box, "card__img")}</div></div></div>
           </div>
           <div class="card__body">
@@ -186,7 +190,6 @@ function renderLineup() {
 }
 // Update prices, meat line and buttons in place (keeps the flip animation running).
 function updateLineup() {
-  const meatIndex = Math.max(0, meats.findIndex((m) => m.id === state.meat));
   groups.forEach((g, i) => {
     const card = $(`[data-card="${i}"]`, lineupEl);
     if (!card) return;
@@ -286,7 +289,7 @@ const chaptersEl = $("[data-chapters]");
 const chili = `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="stem" d="M15.5 6.5c.3-2 1.6-3.3 3.5-3.5"/><path class="body" d="M10.2 7.4c2.6-1.6 6-1.2 7.4 1.2 1.6 2.8-.2 6.6-3.6 9.4-2.9 2.4-6.6 3.6-9.6 3.4-.9 0-1-.9-.2-1.3 2.7-1.3 4.6-3.3 5.3-6 .5-2.1-.6-3.8.7-6.7z"/></svg>`;
 function heatHTML(level) {
   const word = B[`heat_${clamp(level, 1, 5)}`];
-  const chilies = Array.from({ length: 5 }, (_, i) => `<i class="${i < level ? "on" : ""}">${chili}</i>`).join("");
+  const chilies = Array.from({ length: 5 }, (_, i) => `<i class="${i < level - 1 ? "on" : ""}">${chili}</i>`).join("");
   return `<p class="heat"><span class="heat__c" role="img" aria-label="${esc(B.heat)}: ${esc(word)}">${chilies}</span><span>${esc(word)}</span></p>`;
 }
 function buyRow(p, label) {
@@ -304,7 +307,7 @@ function renderChapters() {
       const m = moodOf(p);
       const word = it.box ? B.taster_word : B[`flavour_${slugOf(p.id)}_word`] || it.group.name;
       const packsHTML = it.box
-        ? `<div class="chap__packs chap__packs--box">${packImg(box, "chap__pack chap__pack--a")}${cfg.flavours
+        ? `<div class="chap__packs chap__packs--box">${packImg(box, "chap__pack chap__pack--a", false, "340px")}${cfg.flavours
             .slice(0, 6)
             .map((f, k) => `<span class="chap__mini" style="--k:${k}">${packImg(f, "")}</span>`)
             .join("")}</div>`
@@ -344,12 +347,17 @@ const cartBtn = $("[data-cart]");
 const cartTag = $("[data-cart-tag]");
 const bagbar = $("[data-bagbar]");
 let lastCount = -1;
+let bumpTimer = 0;
 
 // The tag swings like it hangs on a string: a small spring simulation.
-const swing = { a: 0, v: 0, pull: 0, pv: 0, raf: 0, drag: null };
-function swingTick() {
-  swing.raf = 0;
-  if (!swing.drag) {
+// Stepped at a fixed 1/60 s, so it swings the same on 60 and 144 Hz screens.
+const swing = { a: 0, v: 0, pull: 0, pv: 0, raf: 0, drag: null, last: 0, acc: 0 };
+function swingTick(now) {
+  if (!swing.last) swing.last = now - 1000 / 60;
+  swing.acc = Math.min(swing.acc + (now - swing.last) / 1000, 0.1);
+  swing.last = now;
+  for (; swing.acc >= 1 / 60 - 1e-4; swing.acc -= 1 / 60) {
+    if (swing.drag) continue;
     swing.v += (-swing.a * 60 - swing.v * 4.2) / 60;
     swing.a += swing.v / 60;
     swing.pv += (-swing.pull * 140 - swing.pv * 11) / 60;
@@ -357,7 +365,11 @@ function swingTick() {
   }
   cartBtn.style.setProperty("--swing", `${swing.a.toFixed(2)}deg`);
   cartBtn.style.setProperty("--pull", `${Math.max(0, swing.pull).toFixed(1)}px`);
-  if (swing.drag || Math.abs(swing.a) > 0.05 || Math.abs(swing.v) > 0.05 || Math.abs(swing.pull) > 0.3 || Math.abs(swing.pv) > 0.3) swing.raf = requestAnimationFrame(swingTick);
+  if (swing.drag || Math.abs(swing.a) > 0.05 || Math.abs(swing.v) > 0.05 || Math.abs(swing.pull) > 0.3 || Math.abs(swing.pv) > 0.3) {
+    swing.raf = requestAnimationFrame(swingTick);
+  } else {
+    swing.raf = swing.last = swing.acc = 0;
+  }
 }
 function kick(strength) {
   if (reduce) return;
@@ -381,8 +393,13 @@ if (!reduce) {
     swing.pull = clamp(dy, 0, 140) * 0.7;
     swing.a = clamp(dx * -0.25, -20, 20);
   });
-  const release = () => {
+  const release = (e) => {
     if (!swing.drag) return;
+    // Cancelled (the system took the gesture): no click will follow, so just let go.
+    if (e.type === "pointercancel") {
+      swing.drag = null;
+      return;
+    }
     const far = swing.pull > 45;
     swing.drag.wasDrag = swing.drag.moved > 6;
     cartBtn.dataset.dragged = swing.drag.wasDrag ? "1" : "";
@@ -403,7 +420,13 @@ function renderCart() {
   document.body.classList.toggle("has-bag", count > 0);
   $("[data-bagbar-count]").textContent = String(count);
   $("[data-bagbar-sum]").textContent = `${packs(count)} · ${money(cost)}`;
-  if (count > lastCount && lastCount >= 0) kick(55);
+  if (count > lastCount && lastCount >= 0) {
+    kick(55);
+    // Scrolled down the tag is small; it grows for a moment when something lands in it.
+    cartBtn.classList.add("is-bump");
+    clearTimeout(bumpTimer);
+    bumpTimer = setTimeout(() => cartBtn.classList.remove("is-bump"), 1900);
+  }
   lastCount = count;
 }
 // The added pack flies to the tag (or the bar on phones).
@@ -489,7 +512,10 @@ function renderSheet() {
   }
   const { cost } = totals();
   const err = (k) => esc(state.errors[k] || "");
-  const focusedName = document.activeElement?.closest?.("[data-sheet]") && document.activeElement.name;
+  const active = sheet.contains(document.activeElement) ? document.activeElement : null;
+  const focusedName = active?.name;
+  const focusedKey = ["inc", "dec", "remove"].find((k) => active?.dataset[k]);
+  const focusedId = focusedKey && active.dataset[focusedKey];
   sheetBody.innerHTML = `
     <ul class="lines">${ids.map((id) => lineHTML(id, state.lines[id])).join("")}</ul>
     <p class="total"><span>${esc(B.total)}</span><strong>${esc(money(cost))}</strong></p>
@@ -515,7 +541,12 @@ function renderSheet() {
       <button class="btn btn--ember btn--wide btn--lg" type="submit" ${state.sending ? "disabled" : ""}>${state.sending ? `<span class="spin" aria-hidden="true"></span><span>${esc(B.sending)}</span>` : `${roll(B.send)}<span class="btn__price">${esc(money(cost))}</span>`}</button>
       <p class="form__note">${esc(B.sheet_pay)}</p>
     </form>`;
-  if (focusedName) $(`[name="${focusedName}"]`, sheetBody)?.focus();
+  if (focusedName) $(`[name="${focusedName}"]`, sheetBody)?.focus({ preventScroll: true });
+  // Drawing the list again must not throw keyboard users out of it.
+  if (focusedKey) {
+    const same = $(`[data-${focusedKey}="${CSS.escape(focusedId)}"]:not([disabled])`, sheetBody);
+    (same || $(`[data-dec="${CSS.escape(focusedId)}"]`, sheetBody) || $(".drawer__close", sheet)).focus({ preventScroll: true });
+  }
 }
 let lenis = null;
 function openSheet() {
@@ -690,6 +721,9 @@ const menu = $("[data-menu]");
 const menuBtn = $("[data-menu-open]");
 function setMenu(open) {
   menuBtn.setAttribute("aria-expanded", String(open));
+  // The page behind can't be scrolled, tabbed into or read out while the menu is open.
+  root.classList.toggle("is-locked", open);
+  $$("main, .nav, .foot, .betabar, .bagbar, .skip").forEach((el) => (el.inert = open));
   if (open) {
     menu.hidden = false;
     requestAnimationFrame(() => menu.classList.add("is-open"));
@@ -712,10 +746,19 @@ menu.addEventListener("click", (e) => {
   if (e.target.closest("a[href^='#']")) setMenu(false);
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !menu.hidden) setMenu(false);
+  if (e.key === "Escape" && menu.classList.contains("is-open")) {
+    setMenu(false);
+    menuBtn.focus();
+  }
+});
+// Turning a tablet or widening the window brings the desktop bar back: close the menu.
+window.matchMedia("(min-width: 1240px)").addEventListener("change", (e) => {
+  if (e.matches && menu.classList.contains("is-open")) setMenu(false);
 });
 const nav = $("[data-nav]");
-window.addEventListener("scroll", () => nav.classList.toggle("is-solid", window.scrollY > 40), { passive: true });
+const solidNav = () => nav.classList.toggle("is-solid", window.scrollY > 34);
+window.addEventListener("scroll", solidNav, { passive: true });
+solidNav(); // a reload half way down the page
 
 // Buttons: the fill grows from where the pointer came in.
 document.addEventListener(
@@ -756,7 +799,6 @@ function makeGrain() {
 }
 makeGrain();
 
-const root = document.documentElement;
 let chapList = [];
 
 // ======================================================================
@@ -776,7 +818,7 @@ inspectProductsEl.addEventListener("click", (e) => {
   inspectProduct = byId.get(btn.dataset.inspect);
   $$("[data-inspect]", inspectProductsEl).forEach((x) => x.setAttribute("aria-pressed", String(x === btn)));
   inspectViewer?.setProduct(inspectProduct);
-  if (!inspectViewer) $("[data-inspect-fallback]").src = packSrc(inspectProduct);
+  if (!inspectViewer) inspectFallback.src = packSrc(inspectProduct);
 });
 const markFace = (n) => $$("[data-face]").forEach((x) => x.setAttribute("aria-pressed", String(Number(x.dataset.face) === n)));
 $$("[data-face]").forEach((btn) =>
@@ -789,33 +831,41 @@ $("[data-reset]").addEventListener("click", () => {
   inspectViewer?.reset();
   markFace(0);
 });
-const threeReady = import("./beta3d.js")
+// The 3D library is 670 KB: it is fetched only when the inspector is near. Until
+// then (and if WebGL is missing) the still image is shown.
+const inspectFallback = $("[data-inspect-fallback]");
+inspectFallback.src = packSrc(inspectProduct);
+const load3d = () => import(B._three)
   .then(async (mod) => {
-    const logo = await mod.loadAssets(`${B._brand}/logo.png`);
+    const [logo, skull] = await mod.loadAssets(`${B._brand}/logo.png`, `${B._brand}/skull.png`);
     // Developer hook: /en/betatest?render-packs renders the packshots for public/img/packs.
     if (location.search.includes("render-box")) {
-      window.__box = mod.renderBoxParts(box, { logo, stripes });
+      window.__box = mod.renderBoxParts(box, { logo, skull, stripes });
       return;
     }
     if (location.search.includes("render-packs")) {
-      window.__packs = mod.renderShots(products, { meats: cfg.meats, logo, texts: texts3d, stripes });
+      window.__packs = mod.renderShots(products, { meats: cfg.meats, logo, skull, texts: texts3d, stripes });
       return;
     }
-    const opts = { meats: cfg.meats, logo, texts: texts3d, stripes, reduce };
+    const opts = { meats: cfg.meats, logo, skull, texts: texts3d, stripes, reduce };
     inspectViewer = mod.createViewer($("[data-inspect-canvas]"), { ...opts, mode: "inspect", fill: 0.7, maxDpr: touch ? 1.5 : 2 });
     if (inspectViewer) {
       inspectViewer.setProduct(inspectProduct, { animate: false });
+      requestAnimationFrame(() => (inspectFallback.hidden = true));
       inspectViewer.onTurn(() => markFace(inspectViewer.faceIndex === 3 ? 1 : inspectViewer.faceIndex));
     }
   })
   .catch(() => {});
-threeReady.then(() => {
-  if (!inspectViewer) {
-    const img = $("[data-inspect-fallback]");
-    img.src = packSrc(inspectProduct);
-    img.hidden = false;
-  }
-});
+if (/render-(box|packs)/.test(location.search)) load3d();
+else
+  new IntersectionObserver(
+    ([e], io) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      load3d();
+    },
+    { rootMargin: "1200px 0px" }
+  ).observe($("[data-inspect-canvas]"));
 
 // ======================================================================
 // First render
@@ -862,8 +912,8 @@ function runLoader() {
     const skullFill = $(".loader__fill", loader);
     const t0 = performance.now();
     let real = 0;
-    Promise.all([document.fonts?.ready, threeReady, new Promise((r) => (document.readyState === "complete" ? r() : addEventListener("load", r, { once: true })))]).then(() => (real = 1));
-    setTimeout(() => (real = 1), 4000);
+    Promise.all([document.fonts?.ready, new Promise((r) => (document.readyState === "complete" ? r() : addEventListener("load", r, { once: true })))]).then(() => (real = 1));
+    setTimeout(() => (real = 1), 3000);
     (function step(now) {
       const time = clamp((now - t0) / 1500);
       const p = Math.min(time, real ? 1 : 0.9);
@@ -883,6 +933,46 @@ function runLoader() {
       requestAnimationFrame(step);
     })(t0);
   });
+}
+
+// Lineup cards: hidden by CSS from the first paint, then one short CSS animation of
+// transform and opacity each, which the phone's GPU runs on its own even while the
+// page is busy. A card waits for its picture, so it never pops in empty.
+function revealCards() {
+  const cards = $$(".card", lineupEl);
+  const show = (card, order) => {
+    card.style.setProperty("--d", `${order * 80}ms`);
+    card.classList.add("is-entering");
+    // Then drop the animation, so the mood chips can move the card again.
+    setTimeout(() => {
+      card.classList.add("is-shown");
+      card.classList.remove("is-entering");
+    }, 900 + order * 80);
+  };
+  const io = new IntersectionObserver(
+    (entries) => {
+      entries
+        .filter((e) => e.isIntersecting)
+        .forEach(({ target }, order) => {
+          io.unobserve(target);
+          const img = $(".card__face:not([hidden]) img", target);
+          const ready = img?.decode ? img.decode().catch(() => {}) : Promise.resolve();
+          Promise.race([ready, new Promise((r) => setTimeout(r, 500))]).then(() => show(target, order));
+        });
+    },
+    { rootMargin: "0px 0px -6% 0px" }
+  );
+  // Fetch every picture (the other meat's too) well before the section is on screen.
+  const early = new IntersectionObserver(
+    ([e]) => {
+      if (!e.isIntersecting) return;
+      early.disconnect();
+      $$("img", lineupEl).forEach((img) => (img.loading = "eager"));
+    },
+    { rootMargin: "1500px 0px" }
+  );
+  early.observe(lineupEl);
+  cards.forEach((card) => io.observe(card));
 }
 
 function initMotion() {
@@ -908,6 +998,8 @@ function initMotion() {
       if (target === null) return;
       e.preventDefault();
       if (sheet.open) sheet.close();
+      // Opening the cart stops the smooth scroll, and a stopped one ignores links.
+      lenis.start();
       lenis.scrollTo(target, { offset: target === 0 ? 0 : -70, duration: 1.6, easing: (x) => 1 - Math.pow(1 - x, 4) });
     });
   }
@@ -941,28 +1033,14 @@ function initMotion() {
     if (!touch) gsap.fromTo(band, { clipPath: "inset(0 50% 0 50%)" }, { clipPath: "inset(0 0% 0 0%)", ease: "power2.out", scrollTrigger: { trigger: band, start: "top 95%", end: "top 55%", scrub: 0.6 } });
   });
 
-  // How to order: the giant words slide in.
-  $$("[data-how]").forEach((row, i) => {
-    gsap.fromTo($(".how__word", row), { xPercent: i % 2 ? 30 : -30, opacity: 0.1 }, { xPercent: 0, opacity: 1, ease: "power2.out", duration: 1.1, scrollTrigger: scrub({ trigger: row, start: "top 95%", end: "top 50%", scrub: 0.8 }) });
-    gsap.from([$(".how__n", row), $(".how__d", row)], { opacity: 0, y: 20, duration: 0.9, ease: "power3.out", stagger: 0.1, scrollTrigger: { trigger: row, start: "top 72%", once: true } });
-  });
-
   // Headings: word by word from behind a mask.
   $$("[data-split]").forEach((el) =>
     gsap.from($$(".wi", el), { yPercent: 110, duration: 1.1, ease: "expo.out", stagger: 0.05, scrollTrigger: { trigger: el, start: "top 88%", once: true } })
   );
 
-  // Lineup: cards rise in one after the other, packs drop onto their cards.
+  // Lineup.
   gsap.from(".shop__controls > *", { y: 30, opacity: 0, duration: 1, ease: "power3.out", stagger: 0.1, clearProps: "transform,opacity", scrollTrigger: { trigger: ".shop__controls", start: "top 88%", once: true } });
-  ST.batch($$(".card", lineupEl), {
-    start: "top 88%",
-    once: true,
-    onEnter: (els) => {
-      gsap.from(els, { y: 80, opacity: 0, duration: 1.1, ease: "power3.out", stagger: 0.09, clearProps: "transform,opacity" });
-      // The pack drops onto its card. Animates the inner layer, which nothing else moves.
-      gsap.fromTo(els.map((el) => $(".card__flip", el)), { yPercent: -24, rotate: -8, opacity: 0 }, { yPercent: 0, rotate: 0, opacity: 1, duration: 1.1, ease: "power3.out", stagger: 0.09, delay: 0.08, clearProps: "transform,opacity" });
-    },
-  });
+  revealCards();
 
   // Chapters: the giant word slides across, the packs swing in, the info rises.
   chapList.forEach((chap) => {
@@ -987,11 +1065,13 @@ function initMotion() {
   gsap.from(".facts__row", { opacity: 0, x: -16, duration: 0.5, ease: "power2.out", stagger: 0.08, delay: 0.35, scrollTrigger: { trigger: ".facts", start: "top 85%", once: true } });
   gsap.fromTo("[data-ed-skull]", { rotate: -10, yPercent: 20, opacity: 0 }, { rotate: 0, yPercent: 0, opacity: 1, ease: touch ? "power3.out" : "none", duration: 1.1, scrollTrigger: scrub({ trigger: ".ed", start: "top 80%", end: "top 20%", scrub: true }) });
 
-  // Blocks rise in.
-  ST.batch($$("main [data-in], .foot [data-in]").filter((el) => !el.closest(".hero")), {
+  // Blocks rise in. Hidden from the start, so nothing shows, vanishes and comes back.
+  const blocks = $$("main [data-in], .foot [data-in]").filter((el) => !el.closest(".hero"));
+  gsap.set(blocks, { y: 30, opacity: 0 });
+  ST.batch(blocks, {
     start: "top 92%",
     once: true,
-    onEnter: (els) => gsap.from(els, { y: 30, opacity: 0, duration: 1, ease: "power3.out", stagger: 0.08, clearProps: "transform,opacity" }),
+    onEnter: (els) => gsap.to(els, { y: 0, opacity: 1, duration: 1, ease: "power3.out", stagger: 0.08, clearProps: "transform,opacity" }),
   });
 
   // Footer mark grows from below.
@@ -1025,86 +1105,124 @@ function intro() {
 // screen), and a click puts it in the cart and goes to the order section.
 // ======================================================================
 const tboxEl = $("[data-tbox]");
-let tboxTl = null;
+let tboxOpen = null;
 function initTasterBox() {
   if (!tboxEl || !box) return;
   const gsap = window.gsap;
-  const packsEl = $("[data-tbox-packs]", tboxEl);
-  const six = cfg.flavours.slice(0, 6);
-  packsEl.innerHTML = six.map((f, i) => `<span class="tbox__p" style="--i:${i}">${packImg(f, "", true)}</span>`).join("");
   const hint = $("[data-tbox-hint]", tboxEl);
   if (!finePointer) hint.textContent = hint.dataset.touch;
-  if (!gsap || reduce) {
-    tboxEl.classList.add("is-open", "is-static");
-    return;
-  }
-  const packs = $$(".tbox__p", tboxEl);
+  if (!gsap || reduce) return; // a still, closed box
+  const packsEl = $("[data-tbox-packs]", tboxEl);
+  // Beef fans out to the left, chicken to the right; the middle ones are on top.
+  const six = cfg.flavours.slice(0, 6);
+  packsEl.innerHTML = six.map((f, i) => `<span class="tbox__p" style="--i:${i};z-index:${3 - Math.round(Math.abs(i - (six.length - 1) / 2))}">${packImg(f, "", true, "170px")}</span>`).join("");
+  const packEls = $$(".tbox__p", tboxEl);
   const sparks = $$(".tbox__sparks i", tboxEl);
-  // Where each pack lands, as a share of the box's width: a fan over the box,
-  // the middle ones highest.
-  const angles = [160, 130, 104, 76, 50, 20];
-  const land = packs.map((_, i) => {
-    const a = (angles[i] * Math.PI) / 180;
-    const r = i === 2 || i === 3 ? 1.1 : 1;
-    return { x: Math.cos(a) * 0.36 * r, y: -Math.sin(a) * 0.27 * r - 0.06, rot: (90 - angles[i]) * 0.45 };
-  });
-  const W = () => tboxEl.offsetWidth;
-  gsap.set(packs, { xPercent: -50, yPercent: -10, scale: 0.5, opacity: 0 });
-  tboxTl = gsap
+  // Positions are in % of a pack, so they hold at any size and after a rotation.
+  const spread = packEls.map((_, i) => (packEls.length > 1 ? (i / (packEls.length - 1)) * 2 - 1 : 0)); // -1 … 1
+  gsap.set(packEls, { xPercent: (i) => -50 + spread[i] * 45, yPercent: 32, scale: 0.72, rotate: 0 });
+
+  // The lid: frames of the real 3D lid turning on its hinge.
+  const hinge = $("[data-tbox-hinge]", tboxEl);
+  const ctx = hinge.getContext("2d");
+  const FRAMES = 20;
+  const COLS = 5;
+  const sheetImg = new Image();
+  sheetImg.src = hinge.dataset.src;
+  const lid = { f: 0 };
+  let drawn = -1;
+  const drawLid = () => {
+    const f = Math.round(clamp(lid.f) * (FRAMES - 1));
+    const ready = sheetImg.complete && sheetImg.naturalWidth > 0;
+    tboxEl.classList.toggle("is-lid-off", f > 0);
+    tboxEl.classList.toggle("is-lid-back", lid.f > 0.55);
+    if (!ready || f === drawn) return;
+    drawn = f;
+    const w = sheetImg.naturalWidth / COLS;
+    const hh = sheetImg.naturalHeight / (FRAMES / COLS);
+    ctx.clearRect(0, 0, hinge.width, hinge.height);
+    ctx.drawImage(sheetImg, (f % COLS) * w, Math.floor(f / COLS) * hh, w, hh, 0, 0, hinge.width, hinge.height);
+  };
+  sheetImg.onload = () => {
+    drawn = -1;
+    drawLid();
+  };
+
+  const body = [".tbox__far", ".tbox__near", ".tbox__lid", ".tbox__hinge"];
+  const tl = gsap
     .timeline({ paused: true })
-    // the box gives a kick
-    .to(".tbox__base", { scale: 1.035, yPercent: 1.5, duration: 0.12, ease: "power2.out" }, 0)
-    .to(".tbox__base", { scale: 1, yPercent: 0, duration: 0.55, ease: "elastic.out(1, 0.45)" }, 0.12)
-    // the lid flies off
-    .to(".tbox__lid", { yPercent: -24, xPercent: -8, rotate: -15, duration: 0.55, ease: "back.out(1.8)" }, 0.02)
-    .to(".tbox__glow", { opacity: 1, scale: 1.15, duration: 0.5, ease: "power2.out" }, 0)
-    // sparks fly out and fade
+    // the box squats, then springs back as the lid goes
+    .to(body, { scaleY: 0.965, scaleX: 1.015, duration: 0.13, ease: "power2.out" }, 0)
+    .to(body, { scaleY: 1, scaleX: 1, duration: 0.7, ease: "elastic.out(1, 0.5)" }, 0.13)
+    .to(lid, { f: 1, duration: 0.62, ease: "power3.out", onUpdate: drawLid }, 0.1)
+    .to(".tbox__glow", { opacity: 1, scale: 1.12, duration: 0.6, ease: "power2.out" }, 0.1)
+    // embers fly out
     .fromTo(
       sparks,
-      { x: 0, y: 0, opacity: 1, scale: 1 },
+      { xPercent: 0, yPercent: 0, opacity: 1, scale: 1 },
       {
         immediateRender: false,
-        x: (i) => Math.cos((i / sparks.length) * Math.PI * 1.2 + Math.PI * 0.9) * W() * (0.32 + (i % 4) * 0.07),
-        y: (i) => Math.sin((i / sparks.length) * Math.PI * 1.2 + Math.PI * 0.9) * W() * (0.26 + (i % 3) * 0.06),
+        xPercent: (i) => Math.cos((i / sparks.length) * Math.PI * 1.1 + Math.PI * 0.95) * (2200 + (i % 4) * 500),
+        yPercent: (i) => Math.sin((i / sparks.length) * Math.PI * 1.1 + Math.PI * 0.95) * (2300 + (i % 3) * 600),
         opacity: 0,
         scale: 0.3,
-        duration: 0.7,
+        duration: 0.9,
         ease: "power3.out",
-        stagger: 0.008,
+        stagger: 0.01,
       },
-      0.06
+      0.24
     )
-    // the packs burst out: up out of the box, then in front of it
-    .to(packs, { opacity: 1, duration: 0.1, stagger: { each: 0.03, from: "center" } }, 0.08)
+    // the packs rise out of the box into a fan
     .to(
-      packs,
+      packEls,
       {
-        x: (i) => land[i].x * W(),
-        y: (i) => land[i].y * W(),
-        rotate: (i) => land[i].rot,
+        xPercent: (i) => -50 + spread[i] * 174,
+        yPercent: (i) => -92 + spread[i] ** 2 * 27,
+        rotate: (i) => spread[i] * 25,
         scale: 1,
-        duration: 0.75,
-        ease: "expo.out",
-        stagger: { each: 0.03, from: "center" },
+        duration: 0.85,
+        ease: "back.out(1.25)",
+        stagger: { each: 0.035, from: "center" },
       },
-      0.08
-    )
-    .set(packsEl, { zIndex: 4 }, 0.24);
+      0.26
+    );
+  let opened = false;
+  let peek = null;
   const open = () => {
-    tboxTl.timeScale(1).play();
+    opened = true;
+    peek?.kill();
+    tl.timeScale(1).play();
     tboxEl.classList.add("is-open");
   };
   const close = () => {
-    tboxTl.timeScale(1.7).reverse();
+    tl.timeScale(1.8).reverse();
     tboxEl.classList.remove("is-open");
   };
+  tboxOpen = open;
   if (finePointer) {
     tboxEl.addEventListener("pointerenter", open);
     tboxEl.addEventListener("pointerleave", close);
-    tboxEl.addEventListener("focus", open);
+    tboxEl.addEventListener("focus", () => tboxEl.matches(":focus-visible") && open());
     tboxEl.addEventListener("blur", close);
+    // The packs lean a little with the pointer.
+    tboxEl.addEventListener("pointermove", (e) => {
+      const r = tboxEl.getBoundingClientRect();
+      packsEl.style.setProperty("--px", ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+      packsEl.style.setProperty("--py", ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+    });
+    // Until someone opens it, the lid lifts a crack now and then: "open me".
+    const nudge = () => {
+      if (opened) return;
+      if (window.scrollY < innerHeight * 0.5 && !document.hidden && !sheet.open)
+        peek = gsap
+          .timeline()
+          .to(lid, { f: 0.2, duration: 0.45, ease: "power2.out", onUpdate: drawLid })
+          .to(lid, { f: 0, duration: 0.5, ease: "bounce.out", onUpdate: drawLid }, "+=0.12");
+      setTimeout(nudge, 6500);
+    };
+    setTimeout(nudge, 3400);
   } else {
-    // Phones: it bursts open by itself once it is on screen after the intro.
+    // Phones: it opens by itself once it is on screen after the intro.
     new IntersectionObserver(
       ([e], io) => {
         if (!e.isIntersecting) return;
@@ -1117,22 +1235,21 @@ function initTasterBox() {
 }
 if (tboxEl && box)
   tboxEl.addEventListener("click", () => {
-    if (tboxTl && tboxTl.progress() < 0.6) {
-      tboxTl.timeScale(1.4).play();
-      tboxEl.classList.add("is-open");
-    }
+    tboxOpen?.();
     setQty(box.id, qty(box.id) + 1);
-    fly($(".tbox__base", tboxEl), box);
+    fly($(".tbox__near", tboxEl), box);
     toast(b("hero_box_added", { name: box.name }));
     // Go to the order section and point at the taster box there.
     setTimeout(() => {
-      const target = $("#shop");
+      if (sheet.open) return; // they went straight to the cart
+      const card = $('[data-card="box"]', lineupEl);
+      // One column (phones): the box is the last card, so go to the card itself.
+      const target = card && getComputedStyle(lineupEl).gridTemplateColumns.split(" ").length === 1 ? card : $("#shop");
       if (lenis) lenis.scrollTo(target, { offset: -70, duration: 1.5, easing: (x) => 1 - Math.pow(1 - x, 4) });
       else target.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
-      const card = $('[data-card="box"]', lineupEl);
       if (card) {
         card.classList.add("is-flash");
-        setTimeout(() => card.classList.remove("is-flash"), 2800);
+        setTimeout(() => card.classList.remove("is-flash"), 3600);
       }
     }, reduce ? 0 : 650);
   });
