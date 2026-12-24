@@ -307,11 +307,11 @@ function renderChapters() {
       const m = moodOf(p);
       const word = it.box ? B.taster_word : B[`flavour_${slugOf(p.id)}_word`] || it.group.name;
       const packsHTML = it.box
-        ? `<div class="chap__packs chap__packs--box">${packImg(box, "chap__pack chap__pack--a", false, "340px")}${cfg.flavours
+        ? `<div class="chap__packs chap__packs--box"><span class="chap__pack chap__pack--a">${packImg(box, "", false, "340px")}</span>${cfg.flavours
             .slice(0, 6)
             .map((f, k) => `<span class="chap__mini" style="--k:${k}">${packImg(f, "")}</span>`)
             .join("")}</div>`
-        : `<div class="chap__packs">${it.group.items.map((x, k) => packImg(x, `chap__pack chap__pack--${k ? "b" : "a"}`)).join("")}</div>`;
+        : `<div class="chap__packs">${it.group.items.map((x, k) => `<span class="chap__pack chap__pack--${k ? "b" : "a"}">${packImg(x)}</span>`).join("")}</div>`;
       const buys = it.box ? buyRow(box, box.name) : it.group.items.map((x) => buyRow(x, x.meatName)).join("");
       // The colour blend into the next chapter is painted once into the background
       // (no work while scrolling): own colour, then a long fade into the next one.
@@ -689,7 +689,7 @@ document.addEventListener("click", (e) => {
   if (el.dataset.add || el.dataset.inc) {
     const p = byId.get(id);
     const host = el.closest(".card, .chap");
-    const src = host ? $(`[data-pack-img="${CSS.escape(id)}"]`, host) || $(".card__img, .chap__pack", host) : null;
+    const src = host ? $(`[data-pack-img="${CSS.escape(id)}"]`, host) || $(".card__img, .chap__pack > *", host) : null;
     setQty(id, qty(id) + 1);
     if (!inSheet) {
       fly(src, p);
@@ -775,32 +775,6 @@ document.addEventListener(
   },
   { passive: true }
 );
-
-// ======================================================================
-// Film grain: a few frames of fine noise, cycled like real film.
-// ======================================================================
-function makeGrain() {
-  // Phones get a still, light grain from CSS; the animated one costs too much there.
-  if (reduce || touch) return;
-  const S = 256;
-  const F = 6;
-  const c = document.createElement("canvas");
-  c.width = S * F;
-  c.height = S;
-  const ctx = c.getContext("2d");
-  const img = ctx.createImageData(S * F, S);
-  for (let i = 0; i < img.data.length; i += 4) {
-    // Gaussian-ish grain: sum of randoms, centred on mid grey.
-    const v = ((Math.random() + Math.random() + Math.random()) / 3) * 255;
-    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
-    img.data[i + 3] = 255;
-  }
-  ctx.putImageData(img, 0, 0);
-  const film = $("[data-film]");
-  film.style.backgroundImage = `url(${c.toDataURL("image/png")})`;
-  film.classList.add("is-on");
-}
-makeGrain();
 
 let chapList = [];
 
@@ -990,7 +964,7 @@ function initMotion() {
   // The address bar showing/hiding must not make every scroll effect re-measure.
   ST.config({ ignoreMobileResize: true });
   if (window.Lenis && !touch) {
-    lenis = new window.Lenis({ lerp: 0.085, wheelMultiplier: 0.95 });
+    lenis = new window.Lenis({ lerp: 0.14, wheelMultiplier: 1 });
     lenis.on("scroll", ST.update);
     gsap.ticker.add((time) => lenis.raf(time * 1000));
     gsap.ticker.lagSmoothing(0);
@@ -1022,10 +996,15 @@ function initMotion() {
   // The box leaves with it. (Not .hero__stage: the intro is animating that one.)
   if (!touch && $(".tbox")) gsap.to(".tbox", { yPercent: -12, opacity: 0.15, ease: "none", scrollTrigger: { trigger: ".hero", start: "20% top", end: "bottom top", scrub: true } });
 
+  // Endless animations only run while they can be seen.
+  const whileSeen = (el, on) => new IntersectionObserver(([e]) => on(e.isIntersecting), { rootMargin: "80px" }).observe(el);
+  whileSeen($(".hero"), (seen) => $(".hero").classList.toggle("is-away", !seen));
+
   // Tapes drift and speed up with scroll.
   $$("[data-tape]").forEach((track) => {
     const dir = Number(track.dataset.dir || 1);
     const loop = gsap.fromTo(track, { xPercent: dir > 0 ? 0 : -50 }, { xPercent: dir > 0 ? -50 : 0, ease: "none", duration: 36, repeat: -1 });
+    whileSeen($(".tapes"), (seen) => loop.paused(!seen));
     if (!touch) ST.create({ trigger: ".tapes", start: "top bottom", end: "bottom top", onUpdate: (self) => loop.timeScale(1 + Math.min(Math.abs(self.getVelocity()) / 260, 6)) });
   });
 
@@ -1033,6 +1012,7 @@ function initMotion() {
   $$("[data-band]").forEach((band) => {
     const track = $(".band__track", band);
     const loop = gsap.to(track, { xPercent: -50, ease: "none", duration: 22, repeat: -1 });
+    whileSeen(band, (seen) => loop.paused(!seen));
     if (!touch) ST.create({ trigger: band, start: "top bottom", end: "bottom top", onUpdate: (self) => loop.timeScale(1 + Math.min(Math.abs(self.getVelocity()) / 300, 5)) });
     if (!touch) gsap.fromTo(band, { clipPath: "inset(0 50% 0 50%)" }, { clipPath: "inset(0 0% 0 0%)", ease: "power2.out", scrollTrigger: { trigger: band, start: "top 95%", end: "top 55%", scrub: 0.6 } });
   });
@@ -1218,10 +1198,12 @@ function initTasterBox() {
     peek?.kill();
     tl.timeScale(1).play();
     tboxEl.classList.add("is-open");
+    nav.classList.add("is-box-open"); // the cart tag makes room
   };
   const close = () => {
     tl.timeScale(1.8).reverse();
     tboxEl.classList.remove("is-open");
+    nav.classList.remove("is-box-open");
   };
   tboxOpen = open;
   if (finePointer) {
